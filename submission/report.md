@@ -31,17 +31,17 @@ Convention Probe thử sáu tổ hợp từ ba thang tọa độ (`norm1000`, `r
 
 | Thang tọa độ | Mean IoU với xyxy | Mean IoU với yxyx |
 |---|---:|---:|
-| `norm1000` | 0,6384 | 0,1344 |
-| `relative01` | 0,0000 | 0,0000 |
-| `absolute_pixels` | 0,1315 | 0,1104 |
+| `norm1000` | 0.6384 | 0.1344 |
+| `relative01` | 0.0000 | 0.0000 |
+| `absolute_pixels` | 0.1315 | 0.1104 |
 
 | Ảnh | Raw box | Gold box | IoU |
 |---|---|---|---:|
-| `probe_damage` | [310, 212, 687, 984] | [303, 186, 710, 977] | 0,8886 |
-| `probe_invoice` | [143, 662, 302, 753] | [143, 664, 876, 762] | 0,1961 |
-| `probe_pod` | [312, 583, 684, 787] | [299, 584, 691, 815] | 0,8305 |
+| `probe_damage` | [310, 212, 687, 984] | [303, 186, 710, 977] | 0.8886 |
+| `probe_invoice` | [143, 662, 302, 753] | [143, 664, 876, 762] | 0.1961 |
+| `probe_pod` | [312, 583, 684, 787] | [299, 584, 691, 815] | 0.8305 |
 
-Kết quả trên endpoint của nhóm chọn `norm1000` và `xyxy` vì tổ hợp này có mean IoU cao nhất. Với ảnh hóa đơn, model khoanh phần nhãn `TOTAL` ở bên trái và bỏ sót số tiền bên phải, làm IoU giảm xuống 0,1961.
+Kết quả trên endpoint của nhóm chọn `norm1000` và `xyxy` vì tổ hợp này có mean IoU cao nhất. Với ảnh hóa đơn, model khoanh phần nhãn `TOTAL` ở bên trái và bỏ sót số tiền bên phải, làm IoU giảm xuống 0.1961.
 
 ## 3. Token-Budget Sweep
 
