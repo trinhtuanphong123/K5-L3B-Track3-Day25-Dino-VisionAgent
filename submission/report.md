@@ -28,9 +28,21 @@ kết luận inferred_scale / inferred_order và vì sao.
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
-**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
-Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
+Ảnh `sweep_damage` (1672×941, thùng carton bẹp một góc dưới bên phải), cùng một prompt khoanh vùng (`prompt_sha256` 006792c4… giống nhau ở cả 4 trace), 4 mức `max_pixels` mặc định. Gold box: `[670, 685, 766, 813]`.
+
+| max_pixels | ảnh server xử lý | visual tokens | latency (ms) | peak memory (MB) | pred box (norm1000) | IoU | box sống? | trace_id |
+|---|---|---|---|---|---|---|---|---|
+| 100352 | 416×224 | 91 | 3579.6 | 2876.2 | [709, 756, 767, 804] | 0.2218 | không | 5a182aa4b01e4623 |
+| 200704 | 576×320 | 180 | 3424.3 | 2901.0 | [697, 738, 759, 807] | 0.3481 | không | 361b27e275014d15 |
+| 401408 | 832×448 | 364 | 3323.7 | 2949.8 | [702, 748, 767, 809] | 0.3161 | không | db01177ac48c4059 |
+| 802816 | 1184×672 | 777 | 4114.1 | 3079.8 | [692, 757, 762, 807] | 0.2848 | không | 2fa4672b83fa4240 |
+
+**Visual tokens** tăng gần tuyến tính theo `max_pixels` (91 → 180 → 364 → 777, xấp xỉ gấp đôi mỗi mức), đúng với cách Qwen3-VL cắt ảnh thành patch rồi gộp token: số token tỉ lệ với diện tích ảnh sau resize. **Peak memory** tăng theo nhưng chậm (2876 → 3080 MB, +7%), vì phần lớn VRAM là trọng số 4-bit cố định; T4 không OOM ở mức 802816. **Latency** gần như không đổi ở 3 mức đầu (~3.3–3.6 s) rồi mới tăng ở 802816 (4.1 s): ở ngân sách thấp, thời gian bị chi phối bởi phần cố định (ngrok, sinh ~40 token đầu ra), chỉ ở mức cao chi phí xử lý ảnh mới lộ ra. Chênh lệch giữa 3 mức đầu nhỏ hơn độ dao động mạng nên không nên đọc thành xu hướng.
+
+**Sweet spot: không có** — `find_sweet_spot` trả `None` vì không mức nào đạt IoU ≥ 0.5. Lý do không phải model mất dấu vết hư hại: ở cả 4 mức box dự đoán đều nằm gọn quanh góc bị bẹp và gần như trùng nhau (lệch ≤ 20/1000), nhãn đều là "dent"/"crush". IoU thấp vì box model **ôm sát** phần giấy bị dập (khoảng 60×50 đến 60×70 trên thang 1000), còn gold box rộng hơn (~96×128), lấy cả phần thành thùng và mặt bàn quanh góc móp; box nhỏ nằm trong box lớn thì IoU bị chặn bởi tỉ lệ diện tích. Như vậy ngưỡng IoU ≥ 0.5 trên ảnh này đo **độ khớp quy ước khoanh vùng** (chặt hay rộng) nhiều hơn là khả năng thấy vết hư hại, và tăng ngân sách token không giúp: IoU cao nhất ở 200704 (0.348), giảm nhẹ ở hai mức cao hơn. Nhóm giữ nguyên gold đã gán trước khi chạy model, không sửa nhãn cho khớp kết quả.
+
+**Khuyến nghị của nhóm:** theo định nghĩa của lab thì chưa có sweet spot. Về thực hành, 100352–200704 đã đủ để định vị đúng vùng hư hại với ~1/4–1/8 số visual token so với 802816 và latency không tệ hơn; nếu cần box khớp nhãn hơn thì phải thống nhất quy ước gán nhãn (khoanh sát vết hư hại) chứ không phải tăng `max_pixels`. Kết luận chỉ dựa trên **1 ảnh, 1 lần chạy mỗi mức** nên chưa đủ để tổng quát.
+Main và stress không gửi `max_pixels`, nên các prediction đó chạy ở mặc định của notebook (401408); sweet spot ở đây là khuyến nghị, không được áp vào main/stress.
 
 ## 4. Region IoU & Decision Accuracy
 
