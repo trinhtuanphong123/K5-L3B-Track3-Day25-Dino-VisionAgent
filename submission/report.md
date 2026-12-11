@@ -63,13 +63,22 @@ Main và stress không gửi `max_pixels`, nên các prediction đó chạy ở 
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Metric được tính trên 3 prediction `main` bằng `src/lab25/metrics.py`, với ngưỡng IoU 0.5. Decision được tính đúng chỉ khi prediction hợp lệ và decision trùng gold; Strict Joint cần đồng thời prediction hợp lệ, decision đúng và IoU ≥ 0.5.
+
+| image_id | Category | IoU | IoU@0.5 | Decision / gold | Decision đúng | Strict Joint | trace_id |
+|---|---|---:|:---:|---|:---:|:---:|---|
+| `dmg_01` | damage | 0.1638 | ✗ | APPROVE / APPROVE | ✓ | ✗ | `d22e44ff5c97452c` |
+| `inv_01` | invoice | 0.7917 | ✓ | APPROVE / APPROVE | ✓ | ✓ | `ee4b8ed5f0a14c5b` |
+| `pod_01` | pod | 0.0939 | ✗ | APPROVE / APPROVE | ✓ | ✗ | `d14c08a71e9b4654` |
+
+**mIoU = 0.350.** IoU@0.5 đạt **1/3 = 0.33** (95% Wilson CI [0.06, 0.79]); Decision Accuracy **3/3 = 1.00** (95% Wilson CI [0.44, 1.00]); Strict Joint Pass **1/3 = 0.33** (95% Wilson CI [0.06, 0.79]). Khoảng tin cậy rộng vì chỉ có ba ảnh.
+
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
-|---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+|---|---:|---:|
+| Decision đúng | 1 | **2 — đúng quyết định, sai bằng chứng** |
+| Decision sai | 0 | 0 |
+
+Cả ba decision đều APPROVE đúng theo gold, nhưng `dmg_01` khoanh vết rách hẹp hơn vùng hư hại gold, còn `pod_01` khoanh gần hết phiếu thay vì chỉ tập trung vào bằng chứng giao hàng/chữ ký. Vì vậy hai ảnh có IoU thấp và không đạt Strict Joint. Chỉ `inv_01` vừa quyết định đúng vừa khoanh đủ nhãn TOTAL cùng số tiền. Kết quả minh họa rằng decision đúng không bảo đảm evidence box đúng.
 
 ## 5. Correct Abstention
 
@@ -138,13 +147,11 @@ Giới hạn bằng chứng:
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+Chọn `image_id=inv_01`, ca hóa đơn có chữ viết tay (`has_handwriting=true`), với `trace_id=ee4b8ed5f0a14c5b`. Claim yêu cầu hoàn 250,000 VND và gold decision là APPROVE. Gold box `[193, 684, 838, 746]` bao quanh nhãn TOTAL cùng số tiền viết tay; prediction `[192, 692, 827, 742]` bao cả hai và đạt IoU 0.7917. Model trả lời: “The TOTAL amount on the receipt is clearly written as 250,000 VND, matching the claimed amount.” Decision và nội dung đọc được đều khớp ảnh cùng claim; đây là ca thành công, không quan sát thấy lỗi đọc số.
+
+![Overlay inv_01: gold màu xanh, prediction màu đỏ](overlays/inv_01.png)
+
+Ở ảnh này, model nhận ra đúng giá trị viết tay và grounding gần khớp gold; không có bằng chứng về lỗi độ phân giải hay ngôn ngữ trong raw response. Phạm vi kiểm tra vẫn hạn chế: đây là một ảnh invoice và một lần chạy ở mặc định server; nhóm không chạy lại với ngân sách pixel khác hoặc crop riêng cho hóa đơn. Do đó ca này chứng minh kết quả đúng trên ví dụ đã thử, không chứng minh model đọc mọi kiểu chữ viết tay ổn định. Bảng sweep mục 3 dùng ảnh damage khác, nên không dùng nó để khẳng định nguyên nhân hay hiệu năng trên `inv_01`.
 
 ## 8. Kết luận & hạn chế
 
