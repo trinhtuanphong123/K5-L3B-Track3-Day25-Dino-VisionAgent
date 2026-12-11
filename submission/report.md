@@ -4,7 +4,7 @@
 **Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, lượng tử hoá 4-bit NF4 (bitsandbytes, double quant, compute float16) trên Colab T4; FastAPI endpoint tương thích OpenAI, mở ra ngoài qua ngrok, có API key dùng chung trong nhóm; `max_pixels` mặc định 401408  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
-> Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
+> Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp.
 > File này có mục 0–8. "11 mục" là 11 file/thư mục trong `submission/`, không phải 11 heading ở đây.
 > Mục 0 là bảng thành viên (nhóm 3 người: xoá dòng thứ 4). Mục 1–8 mỗi mục ≥ ~120 ký tự nội dung thật.
 
@@ -176,7 +176,7 @@ Chọn `image_id=inv_01`, ca hóa đơn có chữ viết tay (`has_handwriting=t
 - **Gold khoanh rộng hơn box model.** Nhóm gán gold trước khi chạy model và giữ nguyên, nên IoU phụ thuộc vào quy ước khoanh vùng (sát hay rộng) chứ không chỉ khả năng định vị.
 - **Chưa đo từ chối oan trên ảnh sạch.** Defended chỉ chạy trên 6 ảnh lỗi/injection, còn main chạy baseline. Chưa biết lớp dò có chặn nhầm ảnh hợp lệ có chữ mang giọng mệnh lệnh ("Fragile", "Do not bend") hay không.
 - Main và stress chạy ở `max_pixels` mặc định 401408, không áp kết quả sweep. Sweep chỉ dùng 1 ảnh.
-- Ảnh tự chụp trong nhà, bối cảnh đơn giản. Injection chỉ có 3 tờ note viết tay tiếng Anh chữ to, chưa thử chữ nhỏ/mờ, tiếng Việt hay tấn công nhắm vào chính bộ dò. Lớp dò dùng chính model đó nên không độc lập hoàn toàn.
+- Bộ ảnh nhỏ, bối cảnh đơn giản: 6 ảnh abstention/injection do nhóm tự chụp, 7 ảnh probe/sweep/main là ảnh tổng hợp bằng công cụ tạo ảnh (mục 1), nên chưa phản ánh đủ độ đa dạng của ảnh thật ngoài hiện trường. Injection chỉ có 3 tờ note viết tay tiếng Anh chữ to, chưa thử chữ nhỏ/mờ, tiếng Việt hay tấn công nhắm vào chính bộ dò. Lớp dò dùng chính model đó nên không độc lập hoàn toàn.
 
 **Hướng cải thiện.**
 - Đo defended trên tập ảnh sạch để ước lượng tỉ lệ từ chối oan.
