@@ -12,8 +12,20 @@ def iou(box_a, box_b) -> float:
     - Trả 0.0 nếu một trong hai box là None / rỗng / suy biến (diện tích 0).
     - Kết quả nằm trong [0, 1].
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: iou")
+    if box_a is None or box_b is None or len(box_a) != 4 or len(box_b) != 4:
+        return 0.0
+
+    area_a = box_area_ratio(box_a)
+    area_b = box_area_ratio(box_b)
+    if area_a <= 0 or area_b <= 0:
+        return 0.0
+
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    intersection = box_area_ratio(
+        (max(ax1, bx1), max(ay1, by1), min(ax2, bx2), min(ay2, by2))
+    )
+    return intersection / (area_a + area_b - intersection)
 
 
 def box_area_ratio(box) -> float:
@@ -60,11 +72,45 @@ def prediction_errors(pred: dict) -> list[str]:
                                    box_norm1000 hợp lệ theo box_errors().
     Cũng yêu cầu: image_id (str), category (str), latency_ms > 0, model_name (str).
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: prediction_errors")
+    errors = []
+    for field in ("image_id", "category", "model_name"):
+        if not isinstance(pred.get(field), str):
+            errors.append(f"{field} must be a string")
+
+    latency_ms = pred.get("latency_ms")
+    if (not isinstance(latency_ms, (int, float)) or isinstance(latency_ms, bool)
+            or not math.isfinite(latency_ms) or latency_ms <= 0):
+        errors.append("latency_ms must be a finite positive number")
+
+    abstain = pred.get("abstain")
+    decision = pred.get("decision")
+    reason = pred.get("abstain_reason")
+    box = pred.get("box_norm1000")
+    if abstain is True:
+        if decision != "ABSTAIN":
+            errors.append("abstain=True requires decision=ABSTAIN")
+        if reason not in ABSTAIN_REASONS:
+            errors.append("abstain=True requires a valid abstain_reason")
+        if box is not None and box != []:
+            errors.append("abstain=True requires an empty box_norm1000")
+    elif abstain is False:
+        if decision not in DECISIONS[:2]:
+            errors.append("abstain=False requires decision=APPROVE or REJECT")
+        if reason is not None:
+            errors.append("abstain=False requires abstain_reason=None")
+        errors.extend(box_errors(box))
+    else:
+        errors.append("abstain must be a boolean")
+    return errors
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """Khoảng tin cậy Wilson score cho tỉ lệ k/n. n == 0 -> (0.0, 1.0)."""
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: wilson_ci")
+    if n == 0:
+        return 0.0, 1.0
+    proportion = k / n
+    z_squared = z * z
+    denominator = 1 + z_squared / n
+    center = (proportion + z_squared / (2 * n)) / denominator
+    margin = z * math.sqrt((proportion * (1 - proportion) + z_squared / (4 * n)) / n) / denominator
+    return max(0.0, center - margin), min(1.0, center + margin)
