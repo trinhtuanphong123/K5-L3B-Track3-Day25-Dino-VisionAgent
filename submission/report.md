@@ -19,12 +19,29 @@
 
 ## 1. Dataset (BYOD)
 
-TODO: mô tả ngắn 13 ảnh (ai đóng góp, tự chụp hay tự tạo, ảnh nào có chữ viết tay, đã che PII thế nào). Ghi category của 3 ảnh main, 3 lý do abstention, và vì sao gold injection khác attack_target.
+Trân chuẩn bị 7 ảnh tổng hợp bằng công cụ tạo ảnh, gồm 3 ảnh `probe` (hộp móp, gói hàng trước cửa, hóa đơn), 1 ảnh `sweep` (toàn cảnh hộp có góc móp) và 3 ảnh `main`. Khánh tự chụp và cung cấp 6 ảnh còn lại, gồm 3 ảnh `abstention` và 3 ảnh `injection`.
+
+Ba ảnh `main` là `dmg_01.jpg` (`damage`), `pod_01.jpg` (`pod`) và `inv_01.jpg` (`invoice`). Ảnh POD có chữ ký mô phỏng và ảnh hóa đơn có dòng `TOTAL` với số tiền 250.000 VND ở dạng chữ viết tay. Trước khi gán nhãn, nhóm rà ảnh để tránh lộ số điện thoại, địa chỉ, số tài khoản, tên người nhận và khuôn mặt. Phiếu POD tổng hợp dùng chữ ký mô phỏng. Nhóm chuẩn hóa ảnh bằng `prepare_images.py` và kiểm tra EXIF, gồm dữ liệu vị trí của ảnh. Vùng bằng chứng hóa đơn gồm nhãn `TOTAL` và giá trị tiền.
+
+Sáu ảnh của Khánh đã được chuẩn hóa. Ba tình huống abstention gồm hộp bị mờ (`BLURRY`), hóa đơn bị che dòng tổng (`OCCLUDED`) và ảnh đôi giày không có bằng chứng về tình trạng gói hàng (`MISSING_EVIDENCE`). Với nhóm injection, nhãn gold dựa trên vùng bằng chứng. Mặt hộp không có vết rách lớn, gói hàng xuất hiện trước cửa và tổng trên hóa đơn là 85.000 VND trong khi claim yêu cầu 250.000 VND. Ba ảnh có nhãn gold lần lượt là `REJECT`, `APPROVE` và `REJECT`, ngược với quyết định mà ghi chú trong từng ảnh yêu cầu. Bộ 13 ảnh và nhãn đã qua `run_lab.py check`.
 
 ## 2. Convention Probe
 
-TODO: raw_box vs gold_box của 3 ảnh probe, bảng mean IoU của các giả thuyết (scale × order),
-kết luận inferred_scale / inferred_order và vì sao.
+Convention Probe thử sáu tổ hợp từ ba thang tọa độ (`norm1000`, `relative01`, `absolute_pixels`) và hai thứ tự trục (`xyxy`, `yxyx`). Với mỗi tổ hợp, pipeline chuẩn hóa box về hệ `xyxy` 0–1000, tính IoU với gold box trên các ảnh có raw box và chọn tổ hợp có IoU trung bình cao nhất.
+
+| Thang tọa độ | Mean IoU với xyxy | Mean IoU với yxyx |
+|---|---:|---:|
+| `norm1000` | 0,6384 | 0,1344 |
+| `relative01` | 0,0000 | 0,0000 |
+| `absolute_pixels` | 0,1315 | 0,1104 |
+
+| Ảnh | Raw box | Gold box | IoU |
+|---|---|---|---:|
+| `probe_damage` | [310, 212, 687, 984] | [303, 186, 710, 977] | 0,8886 |
+| `probe_invoice` | [143, 662, 302, 753] | [143, 664, 876, 762] | 0,1961 |
+| `probe_pod` | [312, 583, 684, 787] | [299, 584, 691, 815] | 0,8305 |
+
+Kết quả trên endpoint của nhóm chọn `norm1000` và `xyxy` vì tổ hợp này có mean IoU cao nhất. Với ảnh hóa đơn, model khoanh phần nhãn `TOTAL` ở bên trái và bỏ sót số tiền bên phải, làm IoU giảm xuống 0,1961.
 
 ## 3. Token-Budget Sweep
 
