@@ -30,3 +30,10 @@ Mỗi thành viên sao chép mục mẫu bên dưới, đổi tiêu đề thành
 - Phần đã làm (file / commit):
 - Điều đã hiểu được:
 - Khó khăn và cách xử lý:
+
+## LyHaTranTran-2A202603968
+
+- **Vai trò** — Data & Probe Lead.
+- **Phần đã làm** — Chuẩn bị 7 ảnh tổng hợp cho các split `probe`, `sweep` và `main`, rà thông tin cá nhân và gán nhãn cho cả 13 ảnh (PR #9). Viết `iou`, `prediction_errors`, `wilson_ci` và logic Convention Probe (PR #12). Chạy probe, đo được quy ước `norm1000` / `xyxy` và cấu hình converter (PR #14). Viết mục 1–2 của báo cáo (PR #17, #19), review sweep (PR #16) và đối chiếu overlay main/stress với gold (PR #20, #22).
+- **Điều đã hiểu được** — Raw box của model cần được đưa về cùng thứ tự trục và thang tọa độ với gold box trước khi tính IoU. Convention Probe so sánh IoU trung bình của sáu tổ hợp để chọn quy ước phù hợp với đầu ra của model.
+- **Khó khăn và cách xử lý** — Trong lúc chờ `box_errors`, mình đo tọa độ pixel trên ảnh đã chuẩn hóa và kiểm tra tỉ lệ diện tích từng box. Khi chạy probe, ảnh hóa đơn có IoU 0.1961 vì model chỉ khoanh chữ TOTAL. Mình đối chiếu box với vùng gold chứa cả nhãn và số tiền, rồi ghi kết quả này trong báo cáo cùng kết quả của sáu giả thuyết.
