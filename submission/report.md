@@ -1,7 +1,7 @@
 # Lab 25 — Báo cáo nhóm: Decision-with-Region Evidence (Qwen3-VL-4B host trên Colab T4)
 
-**Nhóm:** TODO (khớp `group_name` trong group_info.json)  
-**Model & hạ tầng:** TODO (vd: `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Colab T4, ngrok)  
+**Nhóm:** Dino (L3B)  
+**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, lượng tử hoá 4-bit NF4 (bitsandbytes, double quant, compute float16) trên Colab T4; FastAPI endpoint tương thích OpenAI, mở ra ngoài qua ngrok, có API key dùng chung trong nhóm; `max_pixels` mặc định 401408  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
@@ -12,10 +12,10 @@
 
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
-| TODO | TODO | Infra & Sweep Lead | TODO |
-| TODO | TODO | Data & Probe Lead | TODO |
-| TODO | TODO | Core Pipeline Lead | TODO |
-| TODO | TODO | Stress Test & QA Lead | TODO |
+| Trịnh Tuấn Phong | 2A202603781 | Infra & Sweep Lead | Trưởng nhóm. Host model trên Colab T4 + ngrok, cấp URL/key cho nhóm; `sweep.find_sweet_spot` (PR #13); chạy token sweep 4 mức (PR #16); kế hoạch nhóm, issue theo checkpoint, review và merge PR. Báo cáo mục 0, 3 |
+| Lý Hà Trân Trân | 2A202603968 | Data & Probe Lead | 7 ảnh probe/sweep/main, gán nhãn gold cho 13 ảnh (PR #9); `geometry.py` (`iou`, `prediction_errors`, `wilson_ci`) và `probe.py` (PR #12); chạy convention probe, điền `converter.py` (PR #14). Báo cáo mục 1, 2 |
+| Cung Đức Anh | 2A202603814 | Core Pipeline Lead | `geometry.box_errors` (PR #8); `pipeline.enforce_consistency`, `overlay.py` và test bổ sung (PR #11); chạy main + overlay (PR #20), phân tích ca chữ viết tay. Báo cáo mục 4, 7 |
+| Triệu Quốc Khánh | 2A202603749 | Stress Test & QA Lead | Chụp 3 ảnh abstention + 3 ảnh injection; `DEFENDED_SYSTEM_PROMPT` (PR #6); chạy stress baseline + defended và overlay (PR #22); checklist nộp bài. Báo cáo mục 5, 6, 8 |
 
 ## 1. Dataset (BYOD)
 
